@@ -12,7 +12,6 @@ type Debouncer struct {
 	wait  time.Duration
 	fn    func(string)
 	arg   string
-	set   bool
 }
 
 func New(wait time.Duration, fn func(string)) *Debouncer {
@@ -22,17 +21,13 @@ func New(wait time.Duration, fn func(string)) *Debouncer {
 func (d *Debouncer) Call(arg string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if !d.set {
-		d.arg = arg // BUG: keep first
-		d.set = true
-	}
+	d.arg = arg
 	if d.timer != nil {
 		d.timer.Stop()
 	}
 	d.timer = time.AfterFunc(d.wait, func() {
 		d.mu.Lock()
 		a := d.arg
-		d.set = false
 		d.mu.Unlock()
 		d.fn(a)
 	})
